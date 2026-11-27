@@ -1,10 +1,14 @@
 // Draws calls to Lobster's MCP tools (`lobster mcp --stdio`) as short rows in pi. The model still
 // gets the reply's JSON unchanged; this only changes what the transcript shows.
 //
-// Lobster AI 1.3.2 and later put a one-line `headline` first in every reply. A reply without it (1.3.1
-// and earlier, or an error line) falls through to the renderer the host would have used. The types
-// below are the structural subset of pi's `ToolRenderers` this file needs, and `Lines` is its own component, so nothing here imports the
-// host or its terminal UI library.
+// Each call is one line, `🦞 wait · run_1ceb · ✓ completed · 4m12s · 2 files`; a decision adds its question
+// below, and Ctrl+O opens the reply as labelled lines, never as JSON. Lobster AI 1.3.2 and later put that
+// status line first in every reply (`headline`); for 1.3.1 and earlier, headline.ts builds the same line.
+// An error line falls through to the renderer the host would have used. The types below are the
+// structural subset of pi's `ToolRenderers` this file needs, and `Lines` is its own component, so nothing
+// here imports the host or its terminal UI library.
+
+import { elapsed, headlineOf } from "./headline.ts";
 
 export interface Theme {
 	fg(color: string, text: string): string;
@@ -78,19 +82,25 @@ export function fit(text: string, width: number): string {
 	return width > 0 ? `${out}…` : "";
 }
 
+/** Lines of at most `width` cells, broken between words; a word wider than a line is broken inside. */
 function wrap(text: string, width: number): string[] {
 	const out: string[] = [];
 	let line = "";
-	let used = 0;
-	for (const ch of text) {
-		const w = cellsOf(ch.codePointAt(0)!);
-		if (used + w > width && line) {
-			out.push(line);
-			line = "";
-			used = 0;
+	for (const word of text.split(" ")) {
+		const next = line ? `${line} ${word}` : word;
+		if (cells(next) <= width) {
+			line = next;
+			continue;
 		}
-		line += ch;
-		used += w;
+		if (line) out.push(line);
+		line = "";
+		for (const ch of word) {
+			if (cells(line) + cellsOf(ch.codePointAt(0)!) > width && line) {
+				out.push(line);
+				line = "";
+			}
+			line += ch;
+		}
 	}
 	out.push(line);
 	return out;
@@ -111,9 +121,11 @@ class Lines implements Component {
 	invalidate(): void {}
 }
 
-const shortRun = (id: unknown) => (typeof id === "string" ? id.replace(/^(run_[0-9a-f]{8})[0-9a-f]+$/, "$1") : "");
+const shortRun = (id: unknown) => (typeof id === "string" ? id.replace(/^(run_[0-9a-f]{4})[0-9a-f]+$/, "$1") : "");
 const quoted = (text: unknown) => (typeof text === "string" && text ? `"${text}"` : "");
 const shown = (value: unknown) => (typeof value === "string" ? value : value === undefined ? "" : JSON.stringify(value));
+// Run IDs are for matching rows, not for reading: they stay muted.
+const ID_TOOLS = new Set(["wait", "status", "cancel"]);
 
 /** What a call is about, in one line: the question, the run, the answer. */
 export function callDetail(tool: string, args: Record<string, unknown>): string {
@@ -138,27 +150,151 @@ export function callDetail(tool: string, args: Record<string, unknown>): string 
 	}
 }
 
-function elapsed(ms: number): string {
-	const s = Math.max(0, Math.floor(ms / 1000));
-	return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s` : `${Math.floor(s / 3600)}h${String(Math.floor(s / 60) % 60).padStart(2, "0")}m`;
-}
+type Reply = Record<string, any>;
 
-/** The reply's JSON object when it carries a `headline`; undefined for older replies and error lines. */
-export function headlined(result: ToolResult, isError: boolean): { headline: string; reply: Record<string, unknown> } | undefined {
+/** The reply's JSON object; undefined for error lines and anything that is not one JSON object. */
+export function parseReply(result: ToolResult, isError: boolean): Reply | undefined {
 	if (isError) return undefined;
 	const text = result.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("");
-	if (!text.startsWith("{")) return undefined;
+	if (!text.trimStart().startsWith("{")) return undefined;
 	try {
 		const reply = JSON.parse(text);
-		return reply && typeof reply.headline === "string" ? { headline: oneLine(reply.headline), reply } : undefined;
+		return reply && typeof reply === "object" && !Array.isArray(reply) ? reply : undefined;
 	} catch {
 		return undefined;
 	}
 }
 
+/** What the result row says after the call: the reply's headline, or the same line built from a 1.3.1 reply. */
+export function statusLine(tool: string, reply: Reply): string {
+	if (reply.status === "needs_decision") return "? needs decision";
+	if (tool === "overview") {
+		const project = reply.project && typeof reply.project.name === "string" ? reply.project.name : "no project";
+		const setup = [reply.provider, reply.model].filter((v) => typeof v === "string" && v);
+		return ["ℹ", [project, ...setup].join(" · ")].join(" ");
+	}
+	return oneLine(typeof reply.headline === "string" ? reply.headline : headlineOf(`lobster_${tool}`, reply));
+}
+
+// The sheet Ctrl+O opens: the reply's fields as labelled lines, never braces. Fields that only the model
+// needs to answer or poll are left out, and `result`, which is result.json, listed under files; the
+// model still gets every field.
+const HIDDEN = new Set(["headline", "status", "decision_id", "request_version", "answer_shapes", "fallback_prompt", "poll_after_s", "notes_chars", "question_recorded", "start_lines", "commands", "result"]);
+const FIRST = ["summary", "question", "options", "error", "files", "warnings", "answer"];
+const LAST = ["run_id", "output_dir", "result_path", "notebook_path"];
+type Row = { depth: number; label: string; value: string };
+
+const empty = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && v !== null && !Object.keys(v).length);
+const scalar = (v: unknown) => v === null || typeof v !== "object";
+const size = (n: number) => (n < 1000 ? `${n} B` : n < 1e6 ? `${Math.round(n / 1000)} kB` : `${(n / 1e6).toFixed(1)} MB`);
+const valueText = (key: string, v: unknown) =>
+	key === "size_bytes" && typeof v === "number" ? size(v) : key === "elapsed_s" && typeof v === "number" ? elapsed(v) : String(v);
+const labelOf = (key: string) => (key === "elapsed_s" ? "elapsed" : key.replace(/_/g, " "));
+const ranked = (keys: string[]) =>
+	[...keys].sort((a, b) => {
+		const rank = (k: string) => (FIRST.includes(k) ? FIRST.indexOf(k) - 100 : LAST.includes(k) ? LAST.indexOf(k) + 100 : 0);
+		return rank(a) - rank(b);
+	});
+
+/** One list item on one line: a file as `path  category · size`, anything else as its plain values. */
+function itemText(item: unknown): string {
+	if (scalar(item)) return String(item);
+	if (Array.isArray(item)) return item.filter((v) => !empty(v)).map(itemText).join(" · ");
+	const obj = item as Reply;
+	if (typeof obj.path === "string") {
+		const about = [obj.category, obj.format, typeof obj.size_bytes === "number" ? size(obj.size_bytes) : undefined];
+		return [obj.path, ...about.filter((v) => typeof v === "string" && v)].join(" · ");
+	}
+	return Object.entries(obj)
+		.filter(([k, v]) => !HIDDEN.has(k) && !empty(v))
+		.map(([k, v]) => (scalar(v) ? `${labelOf(k)} ${valueText(k, v)}` : itemText(v)))
+		.join(" · ");
+}
+
+function rows(obj: Reply, depth: number): Row[] {
+	const out: Row[] = [];
+	for (const key of ranked(Object.keys(obj))) {
+		const v = obj[key];
+		if (HIDDEN.has(key) || empty(v)) continue;
+		const label = labelOf(key);
+		if (scalar(v)) out.push({ depth, label, value: valueText(key, v) });
+		else if (Array.isArray(v) && v.every(scalar)) out.push({ depth, label, value: v.map(String).join(" · ") });
+		else if (Array.isArray(v)) {
+			out.push({ depth, label, value: "" });
+			for (const item of v) out.push({ depth: depth + 1, label: "·", value: itemText(item) });
+		} else {
+			out.push({ depth, label, value: "" });
+			out.push(...rows(v, depth + 1));
+		}
+	}
+	return out;
+}
+
+// Indentation gives way in a very narrow terminal: it never takes more than half the line.
+const indent = (n: number, width: number) => (n <= width / 2 ? " ".repeat(n) : "");
+
+/** Wrap one row under its label, continuation lines lined up with the value. */
+function drawRow(row: Row, width: number, theme: Theme): string[] {
+	const lead = indent(3 + 2 * row.depth, width);
+	const label = oneLine(row.label);
+	const value = oneLine(row.value);
+	const start = `${lead}${label}  `;
+	const room = width - cells(start);
+	if (!value) return [theme.fg("muted", fit(`${lead}${label}`, width))];
+	if (room < 12) {
+		const deeper = indent(cells(lead) + 2, width);
+		return [theme.fg("muted", fit(`${lead}${label}`, width)), ...wrap(value, Math.max(1, width - cells(deeper))).map((l) => `${deeper}${theme.fg("toolOutput", l)}`)];
+	}
+	const [first, ...more] = wrap(value, room);
+	const pad = " ".repeat(cells(start));
+	return [`${lead}${theme.fg("muted", label)}  ${theme.fg("toolOutput", first)}`, ...more.map((l) => `${pad}${theme.fg("toolOutput", l)}`)];
+}
+
+const DECISION_LINES = 3;
+const HINT = " (Ctrl+O)";
+
+/** The decision's question under the row, cut to three lines unless expanded. */
+function questionLines(reply: Reply, width: number, expanded: boolean, theme: Theme): string[] {
+	const question = oneLine(String(reply.decision?.question ?? ""));
+	if (!question) return [];
+	const lead = indent(3, width);
+	const room = Math.max(1, width - cells(lead));
+	let lines = wrap(question, room);
+	if (expanded) return lines.map((l) => `${lead}${theme.fg("warning", l)}`);
+	const cut = lines.length > DECISION_LINES;
+	lines = lines.slice(0, DECISION_LINES);
+	const last = lines.length - 1;
+	// The hint shows when there is more to see; it never cuts a question that fits.
+	let hint = cells(HINT) < room ? HINT : "";
+	if (cut) lines[last] = fit(`${lines[last]}  `, room - cells(hint));
+	else if (cells(lines[last]) + cells(hint) > room) hint = "";
+	return lines.map((l, i) => `${lead}${theme.fg("warning", l)}${i === last ? theme.fg("muted", hint) : ""}`);
+}
+
+/** `🦞 tool · detail · status` in one line: the status gets room first, the detail what is left. */
+function rowLine(tool: string, detail: string, status: string, statusColour: string, width: number, theme: Theme): string {
+	const sep = " · ";
+	const head = `${MARK}${tool}`;
+	const statusRoom = width - cells(head) - cells(sep);
+	if (statusRoom < 2) return fit(head, width);
+	const said = fit(status, statusRoom);
+	const room = width - cells(head) - cells(sep) - cells(said) - cells(sep);
+	const middle = squeeze(detail, room);
+	const detailColour = ID_TOOLS.has(tool) ? "muted" : "toolOutput";
+	return `${MARK}${theme.fg("toolTitle", theme.bold(tool))}${middle ? theme.fg(detailColour, `${sep}${middle}`) : ""}${sep}${theme.fg(statusColour, said)}`;
+}
+
+/** The detail in `room` cells: whole, without its ` · ≤50s` tail, cut when 8 cells or more remain, or nothing. */
+function squeeze(detail: string, room: number): string {
+	if (cells(detail) <= room) return detail;
+	const head = detail.split(" · ")[0];
+	if (cells(head) <= room) return head;
+	return room >= 8 ? fit(head, room) : "";
+}
+
 class FallThrough extends Error {
 	constructor() {
-		super("No Lobster headline: the host draws this result as text.");
+		super("Not a Lobster reply: the host draws this result as text.");
 	}
 }
 
@@ -183,28 +319,40 @@ function renderers(tool: string, downstream: ToolRenderers | undefined): ToolRen
 			}
 			const detail = oneLine(callDetail(tool, (args ?? {}) as Record<string, unknown>));
 			return new Lines((width) => {
-				const clock = running() && state.lobsterStarted !== undefined ? ` · ${elapsed(Date.now() - state.lobsterStarted)}` : "";
+				// Once the result row draws the call and its outcome in one line, this row draws nothing.
+				if (state.lobsterMerged) return [];
+				const clock = running() && state.lobsterStarted !== undefined ? ` · ⏳ ${elapsed((Date.now() - state.lobsterStarted) / 1000)}` : "";
 				const room = width - cells(MARK) - cells(tool) - cells(clock);
 				if (room < 0) return [fit(`${MARK}${tool}`, width)];
-				const middle = detail && room > 3 ? fit(` · ${detail}`, room) : "";
-				return [`${MARK}${theme.fg("toolTitle", theme.bold(tool))}${theme.fg("toolOutput", middle)}${theme.fg("muted", clock)}`];
+				const kept = squeeze(detail, room - 3);
+				const middle = kept ? ` · ${kept}` : "";
+				const detailColour = ID_TOOLS.has(tool) ? "muted" : "toolOutput";
+				return [`${MARK}${theme.fg("toolTitle", theme.bold(tool))}${theme.fg(detailColour, middle)}${theme.fg("accent", clock)}`];
 			});
 		},
 		renderResult(result, options, theme, context) {
-			context.state.lobsterDone = true;
-			const found = headlined(result, context.isError);
-			if (!found) {
+			const state = context.state;
+			if (options.isPartial) return new Lines(() => []);
+			state.lobsterDone = true;
+			const reply = parseReply(result, context.isError);
+			if (!reply) {
+				state.lobsterMerged = false;
 				if (downstream?.renderResult) return downstream.renderResult(result, options, theme, context);
 				// Both hosts catch a throwing result renderer and draw the reply's text as they would without one.
 				throw new FallThrough();
 			}
-			const colour = COLOURS[[...found.headline][0] ?? ""] ?? "toolOutput";
-			// JSON.stringify escapes C0 controls but not DEL and C1 (U+0080–U+009F, which include a CSI).
-			const full = JSON.stringify(found.reply, null, 2).replace(/[\u007f-\u009f]/g, " ").split("\n");
+			state.lobsterMerged = true;
+			const args = (context.args ?? {}) as Record<string, unknown>;
+			// An answer's result line names its source, so the detail leaves it out.
+			const detail = oneLine(tool === "answer" ? shown(args.answer) : callDetail(tool, args));
+			const status = statusLine(tool, reply);
+			// The question is drawn under the row, so the sheet leaves it out.
+			const sheet = reply.decision?.question ? { ...reply, decision: { ...reply.decision, question: undefined } } : reply;
+			const colour = COLOURS[[...status][0] ?? ""] ?? "toolOutput";
 			return new Lines((width) => {
-				const head = theme.fg(colour, fit(found.headline, width));
-				if (!options.expanded) return [head];
-				return [head, ...full.flatMap((line) => wrap(line, width)).map((line) => theme.fg("toolOutput", line))];
+				const lines = [rowLine(tool, detail, status, colour, width, theme), ...questionLines(reply, width, options.expanded, theme)];
+				if (!options.expanded) return lines;
+				return [...lines, ...rows(sheet, 0).flatMap((row) => drawRow(row, width, theme))];
 			});
 		},
 	};
