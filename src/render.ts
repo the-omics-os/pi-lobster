@@ -32,6 +32,7 @@ export interface RenderContext {
 	invalidate(): void;
 	executionStarted: boolean;
 	isError: boolean;
+	durationMs?: number;
 }
 export interface ToolRenderers {
 	renderShell?: "default" | "self";
@@ -158,7 +159,7 @@ type Reply = Record<string, any>;
 /** The reply's JSON object; undefined for error lines and anything that is not one JSON object. */
 export function parseReply(result: ToolResult, isError: boolean): Reply | undefined {
 	if (isError) return undefined;
-	const text = result.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("");
+	const text = textOf(result);
 	if (!text.trimStart().startsWith("{")) return undefined;
 	try {
 		const reply = JSON.parse(text);
@@ -295,6 +296,25 @@ function squeeze(detail: string, room: number): string {
 	return room >= 8 ? fit(head, room) : "";
 }
 
+const textOf = (result: ToolResult) => result.content.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("");
+
+// Esc and the host's request timeout end the tool call, not the run: Lobster keeps working. pi says "MCP request
+// aborted" / "Operation aborted" and "MCP request timed out after 60000ms"; pi-mcp-adapter passes on the MCP SDK's
+// "This operation was aborted" and "MCP error -32001: Request timed out".
+const ABORTED = /\b(request|operation was|operation) aborted\b/i;
+const TIMED_OUT = /timed out|-32001/i;
+
+/** The muted line for a wait or run that Esc or a timeout ended; undefined for every other error. */
+export function stoppedLine(tool: string, text: string, durationMs: number | undefined): string | undefined {
+	if (tool !== "wait" && tool !== "run") return undefined;
+	// pi aborts before sending the request when Esc comes first: no run started.
+	if (tool === "run" && text.trim() === "Operation aborted") return "■ not started";
+	if (ABORTED.test(text)) return "■ stopped watching · Lobster keeps working · ask me to check or cancel";
+	if (tool !== "wait" || !TIMED_OUT.test(text)) return undefined;
+	const ms = Number(/after (\d+) ?ms/.exec(text)?.[1] ?? durationMs);
+	return ["⏳ still running", elapsed(ms / 1000)].filter((p) => p).join(" · ");
+}
+
 class FallThrough extends Error {
 	constructor() {
 		super("Not a Lobster reply: the host draws this result as text.");
@@ -338,6 +358,13 @@ function renderers(tool: string, downstream: ToolRenderers | undefined): ToolRen
 			const state = context.state;
 			if (options.isPartial) return new Lines(() => []);
 			state.lobsterDone = true;
+			const args = (context.args ?? {}) as Record<string, unknown>;
+			const detail = oneLine(tool === "answer" ? shown(args.answer) : callDetail(tool, args));
+			const stopped = context.isError ? stoppedLine(tool, textOf(result), context.durationMs) : undefined;
+			if (stopped) {
+				state.lobsterMerged = true;
+				return new Lines((width) => [rowLine(tool, detail, stopped, "muted", width, theme)]);
+			}
 			const reply = parseReply(result, context.isError);
 			if (!reply) {
 				state.lobsterMerged = false;
@@ -346,9 +373,6 @@ function renderers(tool: string, downstream: ToolRenderers | undefined): ToolRen
 				throw new FallThrough();
 			}
 			state.lobsterMerged = true;
-			const args = (context.args ?? {}) as Record<string, unknown>;
-			// An answer's result line names its source, so the detail leaves it out.
-			const detail = oneLine(tool === "answer" ? shown(args.answer) : callDetail(tool, args));
 			const status = statusLine(tool, reply);
 			// The question is drawn under the row, so the sheet leaves it out.
 			const sheet = reply.decision?.question ? { ...reply, decision: { ...reply.decision, question: undefined } } : reply;

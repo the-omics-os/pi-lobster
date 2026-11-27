@@ -216,6 +216,53 @@ describe("fall-through", () => {
 	});
 });
 
+describe("Esc and timeouts", () => {
+	// The error results pi 1.6.1 makes: agent-loop's createErrorToolResult with the thrown message of pi-mcp's
+	// McpAbortError / McpTimeoutError, or "Operation aborted" when Esc comes before the call is sent.
+	// pi-mcp-adapter passes on the MCP SDK's messages.
+	const error = (message: string): ToolResult => ({ content: [{ type: "text", text: message }] });
+	const run = "run_15b77a398cb642f68327f02c1c49d166";
+	const row = (tool: string, message: string, args: object = { run_id: run }, durationMs?: number) => {
+		const ctx = context({ args, isError: true, durationMs });
+		const r = renderersFor(`lobster_${tool}`);
+		const callRow = r.renderCall!(args, tagged, ctx);
+		const lines = r.renderResult!(error(message), collapsed, tagged, ctx).render(100);
+		return [...callRow.render(100), ...lines];
+	};
+
+	it("says Lobster keeps working when Esc stops a wait, muted", () => {
+		for (const message of ["MCP request aborted", "Operation aborted", "AbortError: This operation was aborted"]) {
+			const lines = row("wait", message);
+			assert.equal(lines.length, 1, message);
+			assert.equal(strip(lines[0]), " 🦞 wait · run_15b7 · ■ stopped watching · Lobster keeps working · ask me to check or cancel");
+			assert.match(lines[0], /<muted>■ stopped watching/);
+		}
+	});
+
+	it("tells a run stopped after it was sent from one never sent", () => {
+		assert.match(strip(row("run", "MCP request aborted", { question: "Run QC" })[0]), /· "Run QC" · ■ stopped watching · Lobster keeps working/);
+		assert.equal(strip(row("run", "Operation aborted", { question: "Run QC" })[0]), ' 🦞 run · "Run QC" · ■ not started');
+	});
+
+	it("shows a timed-out wait as still running, muted, not as an error", () => {
+		const lines = row("wait", "MCP request timed out after 60000ms");
+		assert.deepEqual(lines.map(strip), [" 🦞 wait · run_15b7 · ⏳ still running · 1m00s"]);
+		assert.match(lines[0], /<muted>⏳ still running/);
+		assert.equal(strip(row("wait", "MCP error -32001: Request timed out", { run_id: run }, 30_400)[0]), " 🦞 wait · run_15b7 · ⏳ still running · 30s");
+	});
+
+	it("keeps every other error with the host's renderer", () => {
+		const seen: string[] = [];
+		const theirs: ToolRenderers = { renderResult: (result) => { seen.push(result.content[0].text!); return { render: () => ["theirs"], invalidate() {} }; } };
+		const cases: [string, string][] = [["wait", "Unknown run_id 'run_nope'"], ["run", "MCP request timed out after 60000ms"], ["status", "MCP request aborted"], ["wait", "MCP server \"lobster\" is shut down"]];
+		for (const [tool, message] of cases) {
+			const ctx = context({ args: { run_id: run }, isError: true });
+			assert.deepEqual(renderersFor(`lobster_${tool}`, theirs).renderResult!(error(message), collapsed, plain, ctx).render(80), ["theirs"], message);
+		}
+		assert.equal(seen.length, cases.length);
+	});
+});
+
 describe("elapsed time", () => {
 	it("ticks once a second while the call runs, then the result row takes over", () => {
 		mock.timers.enable({ apis: ["setInterval", "Date"], now: 0 });
