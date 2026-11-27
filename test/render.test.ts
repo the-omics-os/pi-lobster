@@ -28,7 +28,7 @@ const renderersFor = (name: string, next?: ToolRenderers) => lobsterRenderers(na
 describe("tool names", () => {
 	it("takes Lobster's tools as pi-mcp-adapter and pi's built-in MCP name them", () => {
 		for (const name of ["lobster_run", "lobster_lobster_wait", "mcp__lobster__lobster_answer", "lobster_overview", "lobster_docs"]) {
-			assert.equal(renderersFor(name).renderShell, "default", name);
+			assert.equal(renderersFor(name).renderShell, "self", name);
 		}
 	});
 	it("returns next() untouched for every other tool", () => {
@@ -59,7 +59,7 @@ describe("rows at widths 80 and 40", () => {
 					const lines = drawn(call, width);
 					const decision = call.result.content[0].text!.includes('"needs_decision"');
 					assert.ok(decision ? lines.length <= 4 && lines.length >= 2 : lines.length === 1, `${call.tool}: ${lines.join(" / ")}`);
-					assert.ok(lines[0].startsWith(`🦞 ${call.tool.replace("lobster_", "")}`), lines[0]);
+					assert.ok(lines[0].startsWith(` 🦞 ${call.tool.replace("lobster_", "")}`), lines[0]);
 					for (const l of lines) {
 						assert.ok(cells(l) <= width, `${width}: ${l}`);
 						assert.doesNotMatch(l, /[{}]/, l);
@@ -88,16 +88,16 @@ describe("rows at widths 80 and 40", () => {
 
 	it("draws the call and its outcome in one line once the result is in", () => {
 		const done = NEW.findLast((c) => c.tool === "lobster_wait")!;
-		assert.deepEqual(drawn(done, 200), ["🦞 wait · run_15b7 · ✓ completed · 43s · 2 files · 1 warning"]);
+		assert.deepEqual(drawn(done, 200), [" 🦞 wait · run_15b7 · ✓ completed · 43s · 2 files · 1 warning"]);
 		const answer = NEW.find((c) => c.tool === "lobster_answer")!;
-		assert.deepEqual(drawn(answer, 200), ["🦞 answer · Go ahead · ↳ answered (human)"]);
+		assert.deepEqual(drawn(answer, 200), [" 🦞 answer · Go ahead · ↳ answered (human)"]);
 	});
 
 	it("gives the status the room first and drops the detail when it does not fit", () => {
 		const done = NEW.findLast((c) => c.tool === "lobster_wait")!;
-		assert.deepEqual(drawn(done, 40), ["🦞 wait · ✓ completed · 43s · 2 files ·…"]);
+		assert.deepEqual(drawn(done, 40), [" 🦞 wait · ✓ completed · 43s · 2 files …"]);
 		const timed = NEW.find((c) => c.tool === "lobster_wait")!;
-		assert.deepEqual(drawn(timed, 40), ["🦞 wait · run_15b7 · ⏳ running · 3s"]);
+		assert.deepEqual(drawn(timed, 40), [" 🦞 wait · run_15b7 · ⏳ running · 3s"]);
 	});
 
 	it("shows a decision's question below, cut to three lines and pointing at Ctrl+O", () => {
@@ -106,21 +106,21 @@ describe("rows at widths 80 and 40", () => {
 		const call: Recorded = { tool: "lobster_wait", args: { run_id: "run_15b77a398cb642f68327f02c1c49d166" }, result: reply };
 		const lines = drawn(call, 80);
 		assert.equal(lines.length, 4);
-		assert.equal(lines[0], "🦞 wait · run_15b7 · ? needs decision");
+		assert.equal(lines[0], " 🦞 wait · run_15b7 · ? needs decision");
 		assert.ok(lines[3].endsWith("… (Ctrl+O)"), lines[3]);
 		const sheet = drawn(call, 80, opened);
-		assert.equal(sheet.filter((l) => l.startsWith("   ") && !l.startsWith("    ")).slice(0, 5).join(" ").replace(/ +/g, " ").includes("Go ahead?"), true);
+		assert.equal(sheet.filter((l) => l.startsWith("    ") && !l.startsWith("     ")).slice(0, 5).join(" ").replace(/ +/g, " ").includes("Go ahead?"), true);
 		assert.ok(sheet.some((l) => /options +Go ahead · Stop/.test(l)), sheet.join("\n"));
 	});
 
 	it("lists files by path, category and size, and puts the run last", () => {
 		const done = NEW.findLast((c) => c.tool === "lobster_wait")!;
 		const sheet = drawn(done, 120, opened);
-		assert.ok(sheet.includes("     ·  /work/out-cap-new/result.json · result · 4 kB"), sheet.join("\n"));
-		assert.match(sheet[1], /^ {3}summary {2}The check gave 4\./);
-		const run = sheet.findIndex((l) => /^ {3}run id {2}run_15b77a398cb642f68327f02c1c49d166$/.test(l));
-		assert.ok(run > sheet.findIndex((l) => /^ {3}model source/.test(l)), "the run and its folders come last");
-		assert.ok(sheet.slice(run).every((l) => /^ {3}(run id|result path|notebook path|output dir) /.test(l)), sheet.slice(run).join("\n"));
+		assert.ok(sheet.includes("      ·  /work/out-cap-new/result.json · result · 4 kB"), sheet.join("\n"));
+		assert.match(sheet[1], /^ {4}summary {2}The check gave 4\./);
+		const run = sheet.findIndex((l) => /^ {4}run id {2}run_15b77a398cb642f68327f02c1c49d166$/.test(l));
+		assert.ok(run > sheet.findIndex((l) => /^ {4}model source/.test(l)), "the run and its folders come last");
+		assert.ok(sheet.slice(run).every((l) => /^ {4}(run id|result path|notebook path|output dir) /.test(l)), sheet.slice(run).join("\n"));
 		assert.ok(!sheet.some((l) => /schema version|headline/.test(l)), "result.json and the headline stay out");
 	});
 
@@ -128,20 +128,20 @@ describe("rows at widths 80 and 40", () => {
 		const odd = text({ status: "paused", nested: { list: [{ a: 1, b: [2, 3] }, [4, { c: "five" }]], empty: {} }, flag: false });
 		const call: Recorded = { tool: "lobster_status", args: { run_id: "run_1" }, result: odd };
 		const lines = drawn(call, 40, opened);
-		assert.equal(lines[0], "🦞 status · run_1 · paused");
+		assert.equal(lines[0], " 🦞 status · run_1 · paused");
 		for (const l of lines) assert.doesNotMatch(l, /[{}[\]]/, l);
 		assert.ok(lines.some((l) => l.includes("a 1 · 2 · 3")), lines.join("\n"));
 	});
 
 	it("shows the question, the run and the answer", () => {
 		const call = (tool: string, args: object) => renderersFor(`lobster_${tool}`).renderCall!(args, plain, context()).render(200)[0];
-		assert.equal(call("run", { question: "Run QC" }), '🦞 run · "Run QC"');
-		assert.equal(call("wait", { run_id: "run_15b77a398cb642f68327f02c1c49d166" }), "🦞 wait · run_15b7");
-		assert.equal(call("wait", { run_id: "run_15b77a398cb642f68327f02c1c49d166", timeout_s: 50 }), "🦞 wait · run_15b7 · ≤50s");
-		assert.equal(call("answer", { answer: "Go ahead", source: "human" }), "🦞 answer · Go ahead (human)");
-		assert.equal(call("continue", { instruction: "Now cluster" }), '🦞 continue · "Now cluster"');
-		assert.equal(call("docs", { query: "mcp" }), '🦞 docs · "mcp"');
-		assert.equal(call("overview", {}), "🦞 overview");
+		assert.equal(call("run", { question: "Run QC" }), ' 🦞 run · "Run QC"');
+		assert.equal(call("wait", { run_id: "run_15b77a398cb642f68327f02c1c49d166" }), " 🦞 wait · run_15b7");
+		assert.equal(call("wait", { run_id: "run_15b77a398cb642f68327f02c1c49d166", timeout_s: 50 }), " 🦞 wait · run_15b7 · ≤50s");
+		assert.equal(call("answer", { answer: "Go ahead", source: "human" }), " 🦞 answer · Go ahead (human)");
+		assert.equal(call("continue", { instruction: "Now cluster" }), ' 🦞 continue · "Now cluster"');
+		assert.equal(call("docs", { query: "mcp" }), ' 🦞 docs · "mcp"');
+		assert.equal(call("overview", {}), " 🦞 overview");
 	});
 
 	it("keeps control characters and wide text out of the row", () => {
@@ -205,7 +205,7 @@ describe("fall-through", () => {
 		const r = renderersFor(error.tool, theirs);
 		const callRow = r.renderCall!(error.args, plain, ctx);
 		assert.deepEqual(r.renderResult!(error.result, collapsed, plain, ctx).render(40), ["theirs"]);
-		assert.deepEqual(callRow.render(40), ["🦞 status · run_nope"]);
+		assert.deepEqual(callRow.render(40), [" 🦞 status · run_nope"]);
 		assert.equal(seen.length, 1);
 	});
 	it("throws when nothing is downstream, so the host draws the text itself", () => {
@@ -223,19 +223,19 @@ describe("elapsed time", () => {
 			const r = renderersFor("lobster_wait");
 			const ctx = context({ executionStarted: true, args: { run_id: "run_15b77a398cb642f68327f02c1c49d166" } });
 			const row = r.renderCall!(ctx.args, plain, ctx);
-			assert.equal(row.render(80)[0], "🦞 wait · run_15b7 · ⏳ 0s");
+			assert.equal(row.render(80)[0], " 🦞 wait · run_15b7 · ⏳ 0s");
 			mock.timers.tick(3000);
 			assert.equal(ctx.invalidations, 3);
-			assert.equal(row.render(80)[0], "🦞 wait · run_15b7 · ⏳ 3s");
+			assert.equal(row.render(80)[0], " 🦞 wait · run_15b7 · ⏳ 3s");
 			mock.timers.tick(62_000);
-			assert.equal(row.render(80)[0], "🦞 wait · run_15b7 · ⏳ 1m05s");
+			assert.equal(row.render(80)[0], " 🦞 wait · run_15b7 · ⏳ 1m05s");
 
 			// As the host does on the result: the call row first, then the result, then both draw.
 			const last = r.renderCall!(ctx.args, plain, ctx);
 			const result = r.renderResult!(NEW.at(-2)!.result, collapsed, plain, ctx);
 			assert.deepEqual(last.render(80), []);
 			assert.deepEqual(row.render(80), []);
-			assert.deepEqual(result.render(80), ["🦞 wait · run_15b7 · ✓ completed · 43s · 2 files · 1 warning"]);
+			assert.deepEqual(result.render(80), [" 🦞 wait · run_15b7 · ✓ completed · 43s · 2 files · 1 warning"]);
 			const before = ctx.invalidations;
 			mock.timers.tick(5000);
 			assert.equal(ctx.invalidations, before);
@@ -247,7 +247,7 @@ describe("elapsed time", () => {
 	it("does not tick for a row drawn from history", () => {
 		const ctx = context({ executionStarted: false });
 		const [line] = renderersFor("lobster_status").renderCall!({ run_id: "run_1" }, plain, ctx).render(80);
-		assert.equal(line, "🦞 status · run_1");
+		assert.equal(line, " 🦞 status · run_1");
 		assert.equal(ctx.state.lobsterTimer, undefined);
 	});
 	it("draws nothing for a partial result, so the ticking call row stays", () => {

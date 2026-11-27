@@ -110,13 +110,16 @@ function wrap(text: string, width: number): string[] {
 // newlines) so they cannot move the cursor or break a one-line row.
 const oneLine = (text: string) => text.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/ {2,}/g, " ").trim();
 
+const PAD = " ";
+
 class Lines implements Component {
 	private readonly draw: (width: number) => string[];
 	constructor(draw: (width: number) => string[]) {
 		this.draw = draw;
 	}
+	// One column of margin, as pi indents its own text: the rows draw their own shell (`renderShell: "self"`).
 	render(width: number): string[] {
-		return this.draw(Math.max(1, width));
+		return this.draw(Math.max(1, width - PAD.length)).map((line) => `${PAD}${line}`);
 	}
 	invalidate(): void {}
 }
@@ -300,7 +303,8 @@ class FallThrough extends Error {
 
 function renderers(tool: string, downstream: ToolRenderers | undefined): ToolRenderers {
 	return {
-		renderShell: "default",
+		// pi's default shell adds a padded box: three empty lines around a one-line row. A spacer is enough.
+		renderShell: "self",
 		renderCall(args, theme, context) {
 			const state = context.state;
 			// The row ticks once a second while the call runs; the result (or a later tick after it) stops it.
