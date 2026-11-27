@@ -1,0 +1,15 @@
+node_modules/
+*.tgz
+*.log
+logs/
+.env
+.env.*
+.os/
+.pi/
+AGENTS.md
+CLAUDE.md
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~

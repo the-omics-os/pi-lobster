@@ -1,0 +1,32 @@
+{
+  "name": "@omicsos/pi-lobster",
+  "version": "0.1.0",
+  "description": "Short, readable rows for Lobster AI's MCP tools in the pi coding agent.",
+  "license": "MIT",
+  "author": "Kevin Yar <kevin.yar@omics-os.com>",
+  "homepage": "https://github.com/the-omics-os/pi-lobster#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/the-omics-os/pi-lobster.git"
+  },
+  "bugs": {
+    "url": "https://github.com/the-omics-os/pi-lobster/issues"
+  },
+  "type": "module",
+  "keywords": ["pi-package", "pi", "lobster", "lobster-ai", "mcp", "bioinformatics"],
+  "files": ["src", "README.md", "LICENSE"],
+  "pi": {
+    "extensions": ["./src/index.ts"]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

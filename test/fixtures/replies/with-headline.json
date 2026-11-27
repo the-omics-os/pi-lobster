@@ -1,0 +1,120 @@
+[
+ {
+  "tool": "lobster_overview",
+  "args": {},
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"headline\": \"ℹ overview\", \"project\": null, \"provider\": null, \"model\": null, \"key\": null, \"next\": \"No Lobster project contains /work/project, where this server was started. To start one, run one of the start_lines in a shell: lobster init /work/project --provider openai; lobster init /work/project --provider ollama-cloud (OPENAI_API_KEY is set for openai, OLLAMA_API_KEY is set for ollama-cloud; never pass a key on the line). Add --model <model> and --agents <a,b> or --preset <name> to choose the model and the experts. Tell the user what you ran, then call lobster_overview again (no restart needed).\", \"start_lines\": [\"lobster init /work/project --provider openai\", \"lobster init /work/project --provider ollama-cloud\"], \"experts\": {\"enabled\": [\"annotation_expert\", \"biomarker_discovery_expert\", \"data_expert_agent\", \"de_analysis_expert\", \"feature_selection_expert\", \"genomics_expert\", \"machine_learning_expert\", \"metadata_assistant\", \"peptide_expert\", \"protein_structure_visualization_expert\", \"proteomics_de_analysis_expert\", \"proteomics_expert\", \"research_agent\", \"survival_analysis_expert\", \"transcriptomics_expert\", \"variant_analysis_expert\", \"visualization_expert_agent\"], \"installed\": [\"annotation_expert\", \"biomarker_discovery_expert\", \"data_expert_agent\", \"de_analysis_expert\", \"feature_selection_expert\", \"genomics_expert\", \"machine_learning_expert\", \"metadata_assistant\", \"peptide_expert\", \"protein_structure_visualization_expert\", \"proteomics_de_analysis_expert\", \"proteomics_expert\", \"research_agent\", \"survival_analysis_expert\", \"transcriptomics_expert\", \"variant_analysis_expert\", \"visualization_expert_agent\"], \"installable\": [{\"package\": \"lobster-metabolomics\", \"about\": \"LC-MS, GC-MS, and NMR metabolomics analysis\", \"experts\": [\"metabolomics_expert\"], \"experimental\": false, \"install\": \"lobster agents install lobster-metabolomics\"}, {\"package\": \"lobster-drug-discovery\", \"about\": \"Drug discovery, cheminformatics, and translational strategy\", \"experts\": [\"drug_discovery_expert\", \"cheminformatics_expert\", \"clinical_dev_expert\", \"pharmacogenomics_expert\"], \"experimental\": true, \"install\": \"lobster agents install lobster-drug-discovery\"}]}, \"commands\": {\"start_project\": \"lobster init <folder>\", \"install_experts\": \"lobster agents install <package>\"}}"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "lobster_run",
+  "args": {
+   "question": "Run QC on the uploaded data and tell me how many cells pass the filters",
+   "input_path": "/work/data.h5ad",
+   "output_dir": "/work/out-cap-new"
+  },
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"headline\": \"⏳ running\", \"status\": \"running\", \"run_id\": \"run_15b77a398cb642f68327f02c1c49d166\", \"output_dir\": \"/work/out-cap-new\", \"question_recorded\": true}"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "lobster_status",
+  "args": {
+   "run_id": "run_15b77a398cb642f68327f02c1c49d166"
+  },
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"headline\": \"⏳ starting · 0s\", \"status\": \"running\", \"run_id\": \"run_15b77a398cb642f68327f02c1c49d166\", \"elapsed_s\": 0, \"phase\": \"starting\", \"plan\": {\"requested\": true, \"asked\": false}, \"poll_after_s\": 5}"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "lobster_wait",
+  "args": {
+   "run_id": "run_15b77a398cb642f68327f02c1c49d166",
+   "timeout_s": 3
+  },
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"headline\": \"⏳ running · 3s\", \"run_id\": \"run_15b77a398cb642f68327f02c1c49d166\", \"status\": \"running\", \"elapsed_s\": 3, \"timed_out\": true}"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "lobster_wait",
+  "args": {
+   "run_id": "run_15b77a398cb642f68327f02c1c49d166"
+  },
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"headline\": \"? needs decision · Plan: data_expert_agent runs one check on the loaded input. Go ahead?\", \"status\": \"needs_decision\", \"run_id\": \"run_15b77a398cb642f68327f02c1c49d166\", \"elapsed_s\": 28, \"phase\": \"waiting\", \"decision\": {\"decision_id\": \"dec_23f563ac06004ef3be9e56532980870e\", \"request_version\": 1, \"question\": \"Plan: data_expert_agent runs one check on the loaded input. Go ahead?\", \"kind\": \"select\", \"options\": [\"Go ahead\", \"Stop\"], \"answer_shapes\": [\"{\\\"selected\\\": <option text>}\", \"the option text\"]}, \"plan\": {\"requested\": true, \"asked\": true, \"refused\": [\"execute_custom_code\", \"handoff_to_transcriptomics_expert\"]}}"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "lobster_answer",
+  "args": {
+   "run_id": "run_15b77a398cb642f68327f02c1c49d166",
+   "decision_id": "dec_23f563ac06004ef3be9e56532980870e",
+   "request_version": 1,
+   "answer": "Go ahead",
+   "source": "human"
+  },
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"headline\": \"↳ answered (human)\", \"run_id\": \"run_15b77a398cb642f68327f02c1c49d166\", \"outcome\": \"answered\", \"source\": \"human\", \"answer\": {\"selected\": \"Go ahead\", \"index\": 0}}"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "lobster_wait",
+  "args": {
+   "run_id": "run_15b77a398cb642f68327f02c1c49d166"
+  },
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"headline\": \"✓ completed · 43s · 2 files · 1 warning\", \"status\": \"completed\", \"summary\": \"The check gave 4.\", \"result_path\": \"/work/out-cap-new/result.json\", \"notebook_path\": \"/work/out-cap-new/lobster_run.ipynb\", \"notes_chars\": 8, \"files\": [{\"path\": \"/work/out-cap-new/result.json\", \"category\": \"result\", \"size_bytes\": 3632}, {\"path\": \"/work/out-cap-new/lobster_run.ipynb\", \"category\": \"notebook\", \"size_bytes\": 12906}], \"metrics\": {\"cells_before\": 128, \"cells_after\": 128, \"genes_before\": 2601, \"genes_after\": 2601, \"tokens\": {\"total\": 0, \"cost_usd\": 0.0, \"cost_complete\": false, \"usage_complete\": false, \"missing_usage_invocations\": 10, \"scope\": \"turn\"}}, \"warnings\": [{\"code\": \"usage_incomplete\", \"message\": \"Token usage or cost is incomplete, so the totals are lower bounds (usage_complete=False, cost_complete=False).\"}], \"modality_details\": [{\"name\": \"input\", \"stage\": \"raw\", \"parent\": null, \"n_obs\": 128, \"n_vars\": 2601}], \"loaded_files\": [{\"path\": \"/work/data.h5ad\", \"modality\": \"input\"}], \"decisions\": [{\"question\": \"Plan: data_expert_agent runs one check on the loaded input. Go ahead?\", \"answer\": {\"selected\": \"Go ahead\", \"index\": 0}, \"source\": \"human\", \"channel\": \"mcp:capture\"}], \"decisions_note\": \"Answers were reported by the host; Lobster cannot check who gave them.\", \"model_source\": \"replay\", \"result\": {\"schema_version\": \"lobster.result/1\", \"engine\": {\"name\": \"lobster-ai\", \"version\": \"1.3.1\"}, \"session_id\": \"session_20261127_015140\", \"run_id\": \"run_703a83c52b594e558b41dc91825de758\", \"duration\": 15.68253, \"token_usage\": {\"latest_cost_usd\": 0.0, \"session_total_usd\": 0.0, \"total_tokens\": 0, \"cost_complete\": false, \"unpriced_invocations\": 0, \"missing_usage_invocations\": 10, \"usage_complete\": false, \"run_cost_usd\": 0.0, \"run_total_tokens\": 0, \"run_cost_complete\": false, \"run_unpriced_invocations\": 0, \"run_missing_usage_invocations\": 10}, \"last_agent\": \"data_expert_agent\", \"has_data\": true, \"modalities\": [\"input\"]}, \"run_id\": \"run_15b77a398cb642f68327f02c1c49d166\", \"plan\": {\"requested\": true, \"asked\": true, \"refused\": [\"execute_custom_code\", \"handoff_to_transcriptomics_expert\"]}, \"elapsed_s\": 43}"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "lobster_status",
+  "args": {
+   "run_id": "run_nope"
+  },
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "Unknown run_id 'run_nope'"
+    }
+   ],
+   "isError": true
+  }
+ }
+]
