@@ -12,7 +12,7 @@ You need [Lobster AI](https://docs.omics-os.com/docs/getting-started/installatio
 set up. Then run these two commands:
 
 ```bash
-pi install npm:@omicsos/pi-lobster
+pi install npm:@omics-os/pi-lobster
 pi mcp add lobster --exposure direct -- lobster mcp --stdio
 ```
 
@@ -80,6 +80,8 @@ settings are `"directTools": true`, `"toolPrefix": "none"` and `"requestTimeoutM
 
 ## Versions
 
+- **The package moved to `@omics-os/pi-lobster`.** The old `@omicsos/pi-lobster` (up to 1.3.2) is deprecated. To switch:
+  `pi remove npm:@omicsos/pi-lobster`, then `pi install npm:@omics-os/pi-lobster`.
 - **pi-lobster's version follows Lobster AI's.** pi-lobster 1.3.2 matches Lobster AI 1.3.2.
 - **Lobster AI 1.3.2 and later** put a one-line `headline` first in every reply, and the rows show it. For 1.3.1 and
   earlier, pi-lobster builds the same line from the reply, so the rows look the same.

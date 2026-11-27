@@ -1,5 +1,5 @@
 {
-  "name": "@omicsos/pi-lobster",
+  "name": "@omics-os/pi-lobster",
   "version": "1.3.2",
   "description": "Clean, one-line rows for Lobster AI's MCP tools in the pi coding agent.",
   "license": "MIT",
@@ -15,6 +15,9 @@
   "type": "module",
   "keywords": ["pi-package", "pi", "lobster", "lobster-ai", "mcp", "bioinformatics"],
   "files": ["src", "README.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public"
+  },
   "pi": {
     "extensions": ["./src/index.ts"]
   },
