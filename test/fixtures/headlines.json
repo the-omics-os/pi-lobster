@@ -1,0 +1,404 @@
+[
+ {
+  "kind": "answered",
+  "tool": "lobster_wait",
+  "reply": {
+   "run_id": "r1",
+   "outcome": "answered",
+   "source": "human",
+   "answer": "go"
+  },
+  "headline": "↳ answered (human)"
+ },
+ {
+  "kind": "answered_model",
+  "tool": "lobster_wait",
+  "reply": {
+   "outcome": "answered",
+   "source": "model"
+  },
+  "headline": "↳ answered (model)"
+ },
+ {
+  "kind": "cancel",
+  "tool": "lobster_wait",
+  "reply": {
+   "run_id": "r1",
+   "outcome": "cancel_requested"
+  },
+  "headline": "■ cancel · cancel_requested"
+ },
+ {
+  "kind": "cancel_outcome",
+  "tool": "lobster_wait",
+  "reply": {
+   "outcome": "cancel_requested"
+  },
+  "headline": "■ cancel · cancel_requested"
+ },
+ {
+  "kind": "cancelled",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "cancelled",
+   "summary": "s",
+   "cancel_reason": "cancel"
+  },
+  "headline": "■ cancelled · cancel"
+ },
+ {
+  "kind": "cancelled_bare",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "cancelled"
+  },
+  "headline": "■ cancelled"
+ },
+ {
+  "kind": "cancelling",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "running",
+   "run_id": "r1",
+   "phase": "cancelling"
+  },
+  "headline": "⏳ cancelling"
+ },
+ {
+  "kind": "completed",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "completed",
+   "elapsed_s": 3725,
+   "files": [
+    {
+     "path": "/o/result.json",
+     "category": "result"
+    },
+    {
+     "path": "/o/umap.html",
+     "category": "plots"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "no_final_answer",
+     "message": "m"
+    }
+   ]
+  },
+  "headline": "✓ completed · 1h02m · 2 files · 1 plot · 1 warning"
+ },
+ {
+  "kind": "completed_one_each",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "completed",
+   "elapsed_s": 1,
+   "files": [
+    {
+     "path": "/a",
+     "category": "plots"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "w",
+     "message": "m"
+    }
+   ]
+  },
+  "headline": "✓ completed · 1s · 1 file · 1 plot · 1 warning"
+ },
+ {
+  "kind": "completed_plots_total",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "completed",
+   "elapsed_s": 61,
+   "files": [],
+   "plots_total": 3
+  },
+  "headline": "✓ completed · 1m01s · 0 files · 3 plots"
+ },
+ {
+  "kind": "decision_astral",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "needs_decision",
+   "decision": {
+    "question": "Use 🧬 cells? éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+   }
+  },
+  "headline": "? needs decision · Use 🧬 cells? ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…"
+ },
+ {
+  "kind": "decision_missing",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "needs_decision"
+  },
+  "headline": "? needs decision"
+ },
+ {
+  "kind": "decision_whitespace",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "needs_decision",
+   "decision": {
+    "question": "Keep\n\tthis   {plan}?"
+   }
+  },
+  "headline": "? needs decision · Keep this (plan)?"
+ },
+ {
+  "kind": "failed",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "failed",
+   "summary": "provider_key_rejected: no",
+   "error": {
+    "code": "provider_key_rejected",
+    "message": "no"
+   }
+  },
+  "headline": "✗ failed · provider_key_rejected"
+ },
+ {
+  "kind": "failed_bare",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "failed"
+  },
+  "headline": "✗ failed"
+ },
+ {
+  "kind": "failed_summary",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "failed",
+   "summary": "The key was rejected.",
+   "elapsed_s": 9
+  },
+  "headline": "✗ failed · The key was rejected. · 9s"
+ },
+ {
+  "kind": "needs_decision",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "needs_decision",
+   "phase": "waiting",
+   "decision": {
+    "decision_id": "d1",
+    "request_version": 1,
+    "question": "Approve {the} plan? xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  },
+  "headline": "? needs decision · Approve (the) plan? xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_overview",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ overview"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_run",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ run"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_status",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ status"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_wait",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ wait"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_answer",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ answer"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_cancel",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ cancel"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_continue",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ continue"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_inspect",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ inspect"
+ },
+ {
+  "kind": "other",
+  "tool": "lobster_docs",
+  "reply": {
+   "results": [
+    {
+     "slug": "a"
+    }
+   ]
+  },
+  "headline": "ℹ docs"
+ },
+ {
+  "kind": "running",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "running",
+   "run_id": "r1",
+   "phase": "running",
+   "step": "filter_and_normalize",
+   "steps_done": 3,
+   "elapsed_s": 252,
+   "download": {
+    "file": "GSE1.h5ad",
+    "mb_done": 3,
+    "mb_total": 9
+   }
+  },
+  "headline": "⏳ running · filter_and_normalize · 3 steps · ↓ GSE1.h5ad · 4m12s"
+ },
+ {
+  "kind": "running_bare",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "running",
+   "run_id": "r1"
+  },
+  "headline": "⏳ running"
+ },
+ {
+  "kind": "running_bool_elapsed",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "running",
+   "elapsed_s": true
+  },
+  "headline": "⏳ running"
+ },
+ {
+  "kind": "running_hours",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "running",
+   "phase": "running",
+   "elapsed_s": 3723.9
+  },
+  "headline": "⏳ running · 1h02m"
+ },
+ {
+  "kind": "running_negative",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "running",
+   "elapsed_s": -5
+  },
+  "headline": "⏳ running · 0s"
+ },
+ {
+  "kind": "running_zero_steps",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "running",
+   "phase": "running",
+   "steps_done": 0,
+   "elapsed_s": 0
+  },
+  "headline": "⏳ running · 0s"
+ },
+ {
+  "kind": "starting",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "running",
+   "run_id": "r1",
+   "phase": "starting",
+   "elapsed_s": 2
+  },
+  "headline": "⏳ starting · 2s"
+ },
+ {
+  "kind": "timed_out",
+  "tool": "lobster_wait",
+  "reply": {
+   "run_id": "r1",
+   "status": "running",
+   "elapsed_s": 50,
+   "timed_out": true
+  },
+  "headline": "⏳ running · 50s"
+ },
+ {
+  "kind": "unknown_status",
+  "tool": "lobster_wait",
+  "reply": {
+   "status": "paused",
+   "elapsed_s": 5
+  },
+  "headline": "paused · 5s"
+ }
+]
